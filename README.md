@@ -719,19 +719,6 @@ npm run preview
 * [x] Testes de segurança
 * [x] Code Splitting
 
-## Próximas evoluções
-
-* [ ] Melhorar auditoria de ações;
-* [ ] Monitoramento de erros;
-* [ ] CI/CD;
-* [ ] Melhorias de acessibilidade;
-* [ ] Testes adicionais de interface;
-* [ ] Melhorias de performance;
-* [ ] PWA;
-* [ ] Dashboard administrativo com análises mais avançadas.
-
----
-
 # 🎯 Destaques Técnicos
 
 A Tekidu foi desenvolvida buscando resolver desafios que aparecem em aplicações reais.
