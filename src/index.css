@@ -63,7 +63,7 @@
     --tk-honors-500: 239 68 68;
     --tk-honors-600: 220 38 38;
 
-    /* Roxo — acento exclusivo da Landing Page (perfil Professor) */
+    /* Roxo — legado da Landing antiga (perfil Professor); a nova Landing não usa */
     --tk-violet-400: 167 139 250;
     --tk-violet-500: 139 92 246;
     --tk-violet-600: 124 58 237;
@@ -188,15 +188,14 @@
 }
 
 /* ==========================================================================
-   LANDING PAGE — microinterações
-   A cascata de entrada, o path-drawing da trajetória, o scroll-story e
-   o count-up das seções de src/pages/landing/* são feitos com
-   framer-motion (ver src/pages/landing/motion.ts), carregado sob
-   demanda só na rota "/" (ver src/routes/AppRoutes.tsx). O que resta
-   aqui é só o que funciona melhor como CSS puro: hover em cartões e o
-   `prefers-reduced-motion` de segurança, para qualquer elemento que
-   ainda use transições via classe Tailwind (ex.: `transition-transform`
-   nos CTAs).
+   LANDING PAGE — movimento
+   A Landing não usa mais framer-motion nem animações de entrada por
+   seção. Há um único movimento com propósito: as barras de média
+   (`.tk-bar`) se preenchem uma vez — na folha de exemplo do hero ao
+   carregar, e na tabela de evolução quando ela entra na viewport —
+   para mostrar a ideia central do produto (evolução ao longo do tempo).
+   Tudo é CSS puro; `prefers-reduced-motion` (regra global abaixo) pula
+   direto para o estado final.
    ========================================================================== */
 html,
 body {
@@ -241,23 +240,26 @@ body {
   }
 }
 
-/* Usados por TrajectoryPreview (painel de marca do Login) — CSS puro,
-   sem framer-motion, para não puxar a dependência da landing para o
-   bundle principal do app. Rodam uma única vez no mount (forwards). */
-@keyframes tk-draw {
+/* Barras de média da Landing (ver comentário "LANDING PAGE — movimento").
+   `data-play="false"` mantém a barra vazia; `true` dispara o preenchimento
+   uma única vez (`both` fixa o estado final). */
+@keyframes tk-fill {
+  from {
+    transform: scaleX(0);
+  }
   to {
-    stroke-dashoffset: 0;
+    transform: scaleX(1);
   }
 }
-@keyframes tk-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+.tk-bar {
+  transform-origin: left center;
+}
+.tk-bar[data-play="false"] {
+  transform: scaleX(0);
+}
+.tk-bar[data-play="true"] {
+  animation: tk-fill 900ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
+  animation-delay: var(--tk-bar-delay, 0ms);
 }
 /* Full-screen Modal em mobile (ver Modal.tsx) — entrada suave de baixo
    para cima, mesmo princípio de "animação explica uma mudança de
@@ -283,9 +285,8 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  /* tk-draw/tk-pop usam `forwards`/`backwards` para fixar o estado
-     final — zerar a duração já é suficiente para pular direto para lá,
-     sem precisar de uma regra dedicada por animação. */
+  /* tk-fill usa `both` para fixar o estado final — zerar a duração já
+     é suficiente para pular direto para lá. */
 }
 
 /* ==========================================================================

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { RoleBadge } from "@/components/ui/RoleBadge";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { CalendarMiniWidget } from "@/components/calendar/CalendarMiniWidget";
 import type { UserRole } from "@/types/user";
 
@@ -210,9 +211,7 @@ export function Sidebar() {
   return (
     <aside className="flex h-full w-64 shrink-0 flex-col bg-surface border-r border-line px-4 py-6">
       <div className="mb-8 flex items-center gap-3 px-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-700 text-white shadow-sm">
-          <School className="h-5 w-5" />
-        </div>
+        <BrandMark className="h-8 w-8 shrink-0" />
         <span className="font-display text-xl font-bold text-ink900">Tekidu</span>
       </div>
 

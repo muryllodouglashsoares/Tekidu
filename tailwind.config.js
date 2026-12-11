@@ -73,10 +73,10 @@ export default {
           500: cssVar("--tk-danger-500"),
           600: cssVar("--tk-danger-600"),
         },
-        // Roxo — usado SOMENTE na Landing Page, para diferenciar o
-        // perfil "Professor" dos outros dois perfis (Administrador =
-        // azul, Aluno = verde). Não faz parte da identidade principal
-        // do Tekidu nem deve ser usado na aplicação interna.
+        // Roxo — token legado da Landing antiga (perfil "Professor").
+        // A nova Landing não o usa mais: os perfis se distinguem pela
+        // tipografia e estrutura, não por cor. Não faz parte da
+        // identidade principal do Tekidu.
         violet: {
           DEFAULT: cssVar("--tk-violet-500"),
           400: cssVar("--tk-violet-400"),
@@ -88,11 +88,12 @@ export default {
         display: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["'IBM Plex Mono'", "ui-monospace", "monospace"],
-        // Display forte — usado só na Landing Page (headlines). Uma
-        // grotesk bem encorpada, sem serifa e sem itálico: o oposto do
-        // efeito "elegante/editorial" de escritório de advocacia.
-        // O resto da plataforma continua 100% Inter.
-        heading: ["'Space Grotesk'", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        // Títulos editoriais da Landing Page e do Login (e o nome
+        // "Tekidu" ao lado da logo). Literata é uma serifada desenhada
+        // para leitura e tem cara de documento escolar (boletim, diário),
+        // o que ancora a identidade. O resto da plataforma continua 100%
+        // Inter. Sem Literata carregada, cai em serifas de sistema.
+        heading: ["Literata", "Georgia", "Cambria", "'Times New Roman'", "serif"],
       },
       borderRadius: {
         card: "16px", // Softer, rounder cards

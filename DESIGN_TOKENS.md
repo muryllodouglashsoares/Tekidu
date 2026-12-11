@@ -72,24 +72,40 @@ ali se propaga para toda a plataforma (Landing Page, Login, Dashboard,
 Sidebar, Navbar, tabelas, gráficos, cards, formulários, notificações e
 componentes) automaticamente.
 
-## Landing Page (`/`)
+## Landing Page (`/`) e Login (`/login`)
 
-A Landing Page (`src/pages/LandingPage.tsx` + `src/pages/landing/*`)
-segue o design definido para a página de marketing, usando os mesmos tokens acima — por isso ela já respeita Light/Dark
-Mode automaticamente, sem nenhum sistema de tema próprio.
+A Landing (`src/pages/LandingPage.tsx` + `src/pages/landing/*`) e o
+Login (`src/pages/auth/LoginPage.tsx`) seguem a direção "boletim
+editorial": fundo neutro (`paper`/`surface`), linhas finas (`line`)
+como estrutura, sem cards repetidos, gradientes, brilhos ou
+glassmorphism. Usam os mesmos tokens do resto do app — por isso
+respeitam Light/Dark Mode sem tema próprio.
 
-Duas particularidades, só dela:
+- **CTA em azul** (`ink-700`, texto `white` no claro e `paper` no
+  escuro, para manter contraste). Verde (`success`) aparece só em dado
+  de evolução (barras, "Destaque da turma"); coral (`honors`), em
+  "Atenção necessária". O roxo (`violet`) deixou de ser usado.
+- **Tipografia de títulos**: `font-heading` agora é **Literata**
+  (peso 500/600), usada em títulos da Landing/Login e no nome "Tekidu"
+  ao lado da logo. Corpo e UI continuam Inter. `font-serif`/Playfair
+  não são mais usados.
+- **Raios**: 8px em botões e campos, 6px em folhas/painéis, 4px em
+  etiquetas e caixas aninhadas (a logo usa 25% do lado).
+- **Dados de exemplo**: todo número/nome mostrado na Landing é
+  ilustrativo e vem com a etiqueta "Exemplo" (`ExampleTag`) e/ou a nota
+  `EXAMPLE_NOTE`. Nunca usar dados reais de alunos nem estatísticas
+  inventadas como se fossem do produto.
+- **Movimento**: um só — as barras de média (`.tk-bar`, `src/index.css`)
+  se preenchem uma vez (hero ao carregar; tabela de evolução ao entrar
+  na tela). Landing e Login não usam mais framer-motion;
+  `prefers-reduced-motion` pula para o estado final.
 
-- **Verde como CTA principal**: diferente do resto do app (onde azul é
-  a cor de ação), na Landing o botão principal ("Entrar na
-  plataforma") e os destaques de headline são verdes — decisão de
-  design, reforçando a narrativa de "evolução" da página de marketing.
-- **`violet` (roxo)**: token novo, usado *apenas* na seção de perfis
-  (`PersonasSection.tsx`) para diferenciar o card "Professor" dos
-  outros dois (Administrador = azul, Aluno = verde). Não deve
-  vazar para o resto da aplicação.
+## Logo (identidade)
 
-Fonte serif (`font-serif`, Playfair Display) também é exclusiva da
-Landing Page, para dar um tom editorial à página — o
-resto da plataforma continua 100% Inter.
-
+A marca oficial é a casinha branca sobre tile azul `#3B5FCF` — a
+mesma arte de `public/favicon.svg` e dos ícones PWA. Use sempre
+`BrandMark` / `BrandLockup` (`src/components/ui/BrandMark.tsx`) em
+Landing, Login, Primeiro acesso, Recuperar senha e Sidebar; o PDF do
+boletim (`BoletimPDFHeader.tsx`) reproduz a mesma arte com primitivas
+de SVG. Não redesenhar nem criar variações. O azul do tile é fixo
+(não muda com o tema).

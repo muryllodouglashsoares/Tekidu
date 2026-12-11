@@ -1,160 +1,107 @@
-import type { ElementType, ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { EASE_OUT, VIEWPORT_ONCE } from "./motion";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 /**
- * Envolve qualquer bloco com o scroll-reveal padrão da Landing Page
- * (fade + leve subida, disparado uma única vez ao entrar na viewport).
- * `delay` em segundos-friendly (ms) permite escalonar elementos de uma
- * mesma seção. Internamente usa framer-motion (`whileInView`), que já
- * resolve `prefers-reduced-motion` e nunca depende de scroll listeners.
+ * Peças compartilhadas da Landing. Poucas e simples de propósito: a
+ * página se organiza por tipografia e linhas finas (hairlines), não por
+ * componentes decorativos.
  */
-export function Reveal({
-  children,
+
+/** Largura e respiro laterais padrão de todas as seções (grade de 1200px). */
+export const CONTAINER = "mx-auto w-full max-w-[1200px] px-5 sm:px-8 lg:px-10";
+
+/** Espaçamento vertical padrão entre seções. */
+export const SECTION_Y = "py-16 sm:py-20 lg:py-28";
+
+/** Título de seção (Literata). Um único estilo para todas as seções. */
+export function SectionTitle({ id, children, className = "" }: { id: string; children: ReactNode; className?: string }) {
+  return (
+    <h2
+      id={id}
+      className={`font-heading text-[2rem] font-semibold leading-[1.15] tracking-[-0.02em] text-ink900 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12] ${className}`}
+    >
+      {children}
+    </h2>
+  );
+}
+
+/** Parágrafo de apoio das seções. */
+export function Lead({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <p className={`text-base leading-relaxed text-ink-600 sm:text-lg sm:leading-relaxed ${className}`}>{children}</p>;
+}
+
+/**
+ * Marca de dado ilustrativo. Todo número ou nome mostrado na Landing é
+ * exemplo — nunca dado real de aluno ou escola — e deve vir com esta
+ * identificação ao lado.
+ */
+export function ExampleTag() {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-[4px] border border-line px-1.5 py-0.5 text-xs font-medium leading-none text-ink-600">
+      Exemplo
+    </span>
+  );
+}
+
+export const EXAMPLE_NOTE = "Dados de exemplo, apenas para ilustração. Não representam alunos reais.";
+
+type BarTone = "success" | "attention";
+
+/**
+ * Barra de média (0–10). O preenchimento anima uma única vez via
+ * `.tk-bar` (ver src/index.css) quando `play` vira true. O `value` é
+ * sempre mostrado também em texto ao lado — a barra é só reforço visual.
+ */
+export function Bar({
+  value,
+  max = 10,
+  play,
   delay = 0,
-  as = "div",
-  className = "",
-  ...props
-}: {
-  children: ReactNode;
-  delay?: number;
-  as?: ElementType;
-  className?: string;
-} & Record<string, unknown>) {
-  const reducedMotion = useReducedMotion();
-  const MotionTag = motion(as as ElementType);
-
-  if (reducedMotion) {
-    const Tag = as;
-    return (
-      <Tag className={className} {...props}>
-        {children}
-      </Tag>
-    );
-  }
-
-  return (
-    <MotionTag
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VIEWPORT_ONCE}
-      transition={{ duration: 0.7, ease: EASE_OUT, delay: delay / 1000 }}
-      className={className}
-      {...props}
-    >
-      {children}
-    </MotionTag>
-  );
-}
-
-/** Rótulo pequeno, maiúsculo e espaçado usado como "olho" de cada seção. */
-export function SectionEyebrow({
-  children,
   tone = "success",
+  className = "",
 }: {
-  children: ReactNode;
-  tone?: "success" | "ink";
+  value: number;
+  max?: number;
+  play: boolean;
+  delay?: number;
+  tone?: BarTone;
+  className?: string;
 }) {
+  const fill = tone === "attention" ? "bg-honors-400" : "bg-success-500";
   return (
-    <span
-      className={`inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] ${
-        tone === "success" ? "text-success" : "text-ink-400"
-      }`}
-    >
-      <span className={`h-px w-6 ${tone === "success" ? "bg-success" : "bg-ink-400"}`} aria-hidden="true" />
+    <div className={`h-2 w-full overflow-hidden rounded-[3px] bg-ink-100 ${className}`} aria-hidden="true">
+      <div
+        className={`tk-bar h-full rounded-[3px] ${fill}`}
+        data-play={play ? "true" : "false"}
+        style={{ width: `${(value / max) * 100}%`, ["--tk-bar-delay" as string]: `${delay}ms` }}
+      />
+    </div>
+  );
+}
+
+const CTA_BASE =
+  "inline-flex h-12 items-center justify-center rounded-lg px-6 text-base font-semibold " +
+  "bg-ink-700 text-white transition-colors duration-200 hover:bg-ink-800 active:bg-ink-900 " +
+  // Em Dark Mode o azul fica claro: texto escuro mantém contraste AA.
+  "dark:text-paper";
+
+/** CTA primário (azul). Verde fica reservado a dados de evolução. */
+export function CtaLink({ to, children, className = "" }: { to: string; children: ReactNode; className?: string }) {
+  return (
+    <Link to={to} className={`${CTA_BASE} ${className}`}>
       {children}
-    </span>
+    </Link>
   );
 }
 
-/**
- * Elemento gráfico de assinatura do Tekidu: um traço diagonal
- * terminando em um ponto — a mesma forma da logo, reaproveitada como
- * motivo visual (trajetória/evolução) em toda a Landing Page.
- * `animate` liga um pequeno scale-in de entrada (usado no CTA final).
- */
-export function TrajectoryMark({
-  className = "",
-  animate = false,
-}: {
-  className?: string;
-  animate?: boolean;
-}) {
-  const reducedMotion = useReducedMotion();
-  const svg = (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
+/** Link secundário sublinhado. */
+export function TextLink({ href, children, className = "" }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <a
+      href={href}
+      className={`text-base font-medium text-ink900 underline decoration-ink-300 decoration-2 underline-offset-[6px] transition-colors hover:decoration-ink-700 ${className}`}
     >
-      <path d="M5 19 L18 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="18.5" cy="5.5" r="2" fill="currentColor" />
-    </svg>
-  );
-
-  if (!animate || reducedMotion) return svg;
-
-  return (
-    <motion.span
-      className="inline-flex"
-      initial={{ opacity: 0, scale: 0.5, rotate: -8 }}
-      whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
-      viewport={VIEWPORT_ONCE}
-      transition={{ duration: 0.5, ease: EASE_OUT }}
-    >
-      {svg}
-    </motion.span>
-  );
-}
-
-/**
- * Divisor pontilhado com dois marcadores. Os pontos "acendem" em
- * sequência uma única vez quando o divisor entra em foco — reforça o
- * motivo de "pontos de dados" sem virar loop infinito.
- */
-export function DottedDivider() {
-  const reducedMotion = useReducedMotion();
-  const dotProps = (delay: number) =>
-    reducedMotion
-      ? {}
-      : {
-          initial: { opacity: 0, scale: 0 },
-          whileInView: { opacity: 1, scale: 1 },
-          viewport: VIEWPORT_ONCE,
-          transition: { duration: 0.4, ease: EASE_OUT, delay },
-        };
-
-  return (
-    <svg viewBox="0 0 1200 24" className="h-6 w-full text-line" preserveAspectRatio="none" aria-hidden="true">
-      <line x1="0" y1="12" x2="1200" y2="12" stroke="currentColor" strokeWidth="1" strokeDasharray="2 8" />
-      <motion.circle cx="260" cy="12" r="3" className="text-success" fill="currentColor" {...dotProps(0.1)} />
-      <motion.circle cx="820" cy="12" r="3" className="text-success" fill="currentColor" {...dotProps(0.3)} />
-    </svg>
-  );
-}
-
-/**
- * Número animado (count-up) — recebe o valor já pronto vindo de
- * `useCountUp` (ver `motion.ts`) para não duplicar a lógica de
- * viewport/reduced-motion em cada seção.
- */
-export function AnimatedNumber({
-  refEl,
-  formatted,
-  suffix = "",
-  className = "",
-}: {
-  refEl: React.RefObject<HTMLSpanElement>;
-  formatted: string;
-  suffix?: string;
-  className?: string;
-}) {
-  return (
-    <span ref={refEl} className={`tabular ${className}`}>
-      {formatted}
-      {suffix}
-    </span>
+      {children}
+    </a>
   );
 }

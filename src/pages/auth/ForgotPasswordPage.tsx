@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/Card";
+import { BrandLockup } from "@/components/ui/BrandMark";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 
@@ -32,8 +33,8 @@ export function ForgotPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper px-4">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <span className="font-display text-2xl font-semibold text-ink-700">Tekidu</span>
+        <div className="mb-8 flex justify-center">
+          <BrandLockup />
         </div>
 
         <Card className="p-6">

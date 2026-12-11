@@ -1,14 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FirebaseError } from "firebase/app";
 import { useAuth } from "@/contexts/AuthContext";
 import { resolveLoginKey } from "@/services/users/userService";
-import { AlertCircle, Moon, ShieldCheck, Sun } from "lucide-react";
-import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
-import { BrandMark } from "@/components/ui/BrandMark";
-import { TrajectoryPreview } from "@/components/ui/TrajectoryPreview";
+import { AlertCircle, ArrowLeft, Eye, EyeOff, Moon, ShieldCheck, Sun } from "lucide-react";
+import { BrandLockup } from "@/components/ui/BrandMark";
 import { useTheme } from "@/contexts/ThemeContext";
 
 // Mapeia códigos de erro do Firebase Auth para mensagens em português,
@@ -33,6 +29,110 @@ function mapAuthError(error: unknown): string {
 }
 
 type LoginMode = "normal" | "firstAccess";
+
+// ── Peças visuais locais ────────────────────────────────────────────────
+// O Login tem formas próprias (raio de 8px, campos altos, rótulo acima)
+// que divergem dos `Input`/`Button` do app interno (cantos de 16px /
+// pílula); por isso os campos e o botão ficam aqui, sem tocar nos
+// componentes compartilhados.
+const FIELD_CLS =
+  "h-[52px] w-full rounded-lg border border-ink-500 bg-surface px-3.5 text-base text-ink900 " +
+  "placeholder:text-ink-400 transition-colors focus:border-ink-700 focus:outline-none focus:ring-2 focus:ring-ink-700/30 " +
+  "disabled:cursor-not-allowed disabled:opacity-60 lg:h-12";
+
+interface FieldProps {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: "text" | "email" | "password";
+  autoComplete?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+  inputMode?: "text" | "email";
+  suffix?: ReactNode;
+}
+
+function Field({ label, value, onChange, type = "text", suffix, ...rest }: FieldProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink900">
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${FIELD_CLS} ${suffix ? "pr-12" : ""}`}
+          {...rest}
+        />
+        {suffix}
+      </div>
+    </div>
+  );
+}
+
+function PasswordField({ label, value, onChange, ...rest }: Omit<FieldProps, "type" | "suffix">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Field
+      label={label}
+      value={value}
+      onChange={onChange}
+      type={visible ? "text" : "password"}
+      suffix={
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
+          aria-pressed={visible}
+          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-ink-600 transition-colors hover:text-ink900"
+        >
+          {visible ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+        </button>
+      }
+      {...rest}
+    />
+  );
+}
+
+function SubmitButton({ loading, children }: { loading: boolean; children: ReactNode }) {
+  return (
+    <button
+      type="submit"
+      disabled={loading}
+      className="inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-lg bg-ink-700 text-base font-semibold text-white transition-colors hover:bg-ink-800 active:bg-ink-900 disabled:cursor-not-allowed disabled:opacity-70 dark:text-paper"
+    >
+      {loading && (
+        <span
+          className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+          aria-hidden="true"
+        />
+      )}
+      {children}
+    </button>
+  );
+}
+
+function ErrorBanner({ message }: { message: string }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2.5 rounded-lg border border-danger-500/40 bg-danger-50 px-3.5 py-3 text-sm text-danger-600"
+    >
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{message}</span>
+    </div>
+  );
+}
+
+const TABS: { mode: LoginMode; label: string }[] = [
+  { mode: "normal", label: "Entrar" },
+  { mode: "firstAccess", label: "Primeiro acesso" },
+];
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -118,231 +218,198 @@ export function LoginPage() {
     }
   }
 
+  const tabRefs = useRef<Record<LoginMode, HTMLButtonElement | null>>({ normal: null, firstAccess: null });
+
+  function onTabKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    const next: LoginMode =
+      e.key === "Home" ? "normal" : e.key === "End" ? "firstAccess" : mode === "normal" ? "firstAccess" : "normal";
+    switchMode(next);
+    tabRefs.current[next]?.focus();
+  }
+
+  const isDark = theme === "dark";
+  const themeLabel = isDark ? "Ativar modo claro" : "Ativar modo escuro";
+  const ThemeToggle = (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={themeLabel}
+      title={themeLabel}
+      className="flex h-11 w-11 items-center justify-center rounded-lg text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink900"
+    >
+      {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+    </button>
+  );
+
+  const year = new Date().getFullYear();
+  const Trust = (
+    <p className="flex items-center gap-2 text-sm text-ink-600">
+      <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+      Dados protegidos · LGPD
+    </p>
+  );
+
   return (
-    <div className="flex min-h-screen bg-paper font-sans">
-      {/* Painel de marca (desktop) — SEMPRE escuro/azul-marinho, em
-          QUALQUER tema do app (comportamento intencional, "mantido do
-          design anterior"). Por isso usa cores fixas (não os tokens
-          `ink-700/800/900`/`ink-300/400`/`surface`), que no dark mode
-          são recalibrados para funcionar como texto/acento sobre fundo
-          escuro — aplicados ao FUNDO deste painel, invertiam o
-          contraste (fundo claro + texto escuro, ilegível). */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-[#1c2b63] p-12 text-white lg:flex">
-        {/* Fundo — glow sutil, mantido do design anterior */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -right-[10%] -top-[20%] h-[70%] w-[70%] rounded-full bg-[#3b5fcf]/20 blur-3xl" />
-          <div className="absolute -bottom-[20%] -left-[10%] h-[60%] w-[60%] rounded-full bg-[#2f4ba8]/30 blur-3xl" />
-        </div>
-
-        <div className="relative z-10 flex items-center justify-between">
-          <Link to="/" className="flex w-fit items-center gap-3 transition-opacity hover:opacity-80">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-[#1c2b63] shadow-sm">
-              <BrandMark className="h-5 w-5" />
-            </div>
-            <span className="font-display text-2xl font-bold tracking-tight">Tekidu</span>
+    <div className="min-h-screen bg-paper font-sans lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* Apresentação — em desktop ocupa a coluna esquerda; em mobile é só
+          uma barra de marca + título compacto acima do formulário. */}
+      <section className="flex flex-col px-5 pb-8 pt-3 sm:px-8 lg:min-h-screen lg:justify-between lg:p-14 xl:p-20">
+        <div className="flex items-center justify-between">
+          <Link to="/" aria-label="Tekidu — voltar ao início" className="rounded-md">
+            <BrandLockup markClassName="h-8 w-8 lg:h-10 lg:w-10" wordmarkClassName="text-xl lg:text-2xl" className="gap-2.5" />
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#cbd5e1]">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            Dados protegidos · LGPD
-          </span>
+          <div className="lg:hidden">{ThemeToggle}</div>
         </div>
 
-        <div className="relative z-10 max-w-md">
-          <h1 className="mb-6 font-display text-4xl font-bold leading-tight">
-            Gestão escolar inteligente e simplificada.
+        <div className="mt-8 lg:mt-0">
+          <h1 className="font-heading text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.025em] text-ink900 lg:text-6xl lg:leading-[1.04] xl:text-[4.5rem]">
+            Entrar no Tekidu
           </h1>
-          <p className="text-lg text-[#cbd5e1]">
-            Acompanhe o desenvolvimento dos estudantes, gerencie turmas e avaliações com uma experiência
-            projetada para toda a comunidade escolar.
+          <p className="mt-4 max-w-md text-base leading-relaxed text-ink-600 lg:mt-6 lg:text-xl lg:leading-relaxed">
+            Acompanhe notas, frequência e a evolução dos estudantes em um só lugar.
           </p>
+        </div>
 
-          {/* Elemento gráfico de marca: a mesma linha de evolução da
-              Landing Page, com um card de contexto ancorado nela. */}
-          <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm">
-            <div className="mb-3 flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#94a3b8]">
-                Evolução do aluno · exemplo
+        <div className="hidden lg:block">{Trust}</div>
+      </section>
+
+      {/* Formulário */}
+      <section className="flex flex-col border-t border-line bg-surface px-5 pb-8 pt-7 sm:px-8 lg:min-h-screen lg:border-l lg:border-t-0 lg:p-14 xl:px-16">
+        <div className="mb-10 hidden items-center justify-between lg:flex">
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md text-[0.9375rem] font-medium text-ink-600 transition-colors hover:text-ink900"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Voltar ao início
+          </Link>
+          {ThemeToggle}
+        </div>
+
+        <div className="mx-auto w-full max-w-md lg:my-auto lg:mx-0 lg:max-w-none">
+          <div
+            role="tablist"
+            aria-label="Forma de acesso"
+            onKeyDown={onTabKeyDown}
+            className="flex gap-6 border-b border-line"
+          >
+            {TABS.map((t) => {
+              const selected = mode === t.mode;
+              return (
+                <button
+                  key={t.mode}
+                  ref={(el) => {
+                    tabRefs.current[t.mode] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`login-tab-${t.mode}`}
+                  aria-selected={selected}
+                  aria-controls={`login-panel-${t.mode}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => switchMode(t.mode)}
+                  className={`-mb-px min-h-12 border-b-2 px-0.5 text-base font-semibold transition-colors ${
+                    selected
+                      ? "border-ink-700 text-ink900"
+                      : "border-transparent text-ink-600 hover:text-ink900"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {mode === "normal" ? (
+            <div role="tabpanel" id="login-panel-normal" aria-labelledby="login-tab-normal" className="pt-8">
+              <h2 className="font-heading text-2xl font-semibold tracking-tight text-ink900">Acesse sua conta</h2>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-600">
+                Use o e-mail e a senha já cadastrados para acessar sua conta.
               </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-1 text-[10px] font-semibold text-success">
-                +23% no semestre
-              </span>
-            </div>
-            <TrajectoryPreview className="h-24 w-full text-white" />
-          </div>
 
-          <div className="mt-8 flex items-start gap-3 border-l-2 border-success/50 pl-4">
-            <p className="text-sm italic text-[#cbd5e1]">
-              &ldquo;Passamos a enxergar a trajetória de cada turma em minutos, não em planilhas soltas.&rdquo;
-            </p>
-          </div>
-        </div>
-
-        <div className="relative z-10 flex items-center justify-between text-sm text-[#94a3b8]">
-          <span>&copy; {new Date().getFullYear()} Tekidu. Todos os direitos reservados.</span>
-          <span className="flex items-center gap-4">
-            <a href="mailto:suporte@tekidu.com.br" className="transition-colors hover:text-[#e2e8f0]">
-              Suporte
-            </a>
-            <a href="#" className="transition-colors hover:text-[#e2e8f0]">
-              Privacidade
-            </a>
-          </span>
-        </div>
-      </div>
-
-      {/* Painel de login */}
-      <div className="relative flex w-full flex-col justify-center px-4 py-12 sm:px-6 lg:w-1/2 lg:px-20 xl:px-24">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={theme === "dark" ? "Ativar modo claro" : "Ativar modo escuro"}
-          title={theme === "dark" ? "Modo claro" : "Modo escuro"}
-          className="absolute right-4 top-4 rounded-full border border-line bg-surface p-2.5 text-ink-500 shadow-sm transition-colors hover:bg-ink-100 hover:text-ink-700 sm:right-6 sm:top-6"
-        >
-          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </button>
-
-        <div className="mx-auto w-full max-w-sm lg:max-w-md">
-          {/* Cabeçalho compacto (mobile): mesmo motivo de marca da versão
-              desktop, só que resumido em uma tira horizontal — em vez de
-              simplesmente sumir em telas pequenas. */}
-          <div className="mb-8 flex flex-col items-center text-center lg:hidden">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-ink-700 text-surface shadow-sm">
-              <BrandMark className="h-6 w-6" />
-            </div>
-            <span className="font-display text-2xl font-bold text-ink900">Tekidu</span>
-            <p className="mt-2 text-sm text-ink-500">Acesse a plataforma</p>
-            <TrajectoryPreview className="mt-5 h-14 w-full max-w-[220px] text-ink-700" />
-          </div>
-
-          <div className="mb-8 hidden lg:block">
-            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-success/10 text-success">
-              <BrandMark className="h-4 w-4" />
-            </div>
-            <h2 className="font-display text-3xl font-bold text-ink900">Bem-vindo(a)</h2>
-            <p className="mt-2 text-base text-ink-500">Insira suas credenciais para acessar sua conta.</p>
-          </div>
-
-          <Card className="border border-line p-6 shadow-card sm:p-8">
-            <div className="mb-6 flex gap-1 rounded-full border border-line/50 bg-ink-50 p-1">
-              <button
-                type="button"
-                onClick={() => switchMode("normal")}
-                className={`flex-1 rounded-full py-2 text-sm font-medium transition-all ${
-                  mode === "normal" ? "bg-surface text-ink900 shadow-sm ring-1 ring-black/5" : "text-ink-500 hover:text-ink-700"
-                }`}
-              >
-                Entrar
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode("firstAccess")}
-                className={`flex-1 rounded-full py-2 text-sm font-medium transition-all ${
-                  mode === "firstAccess" ? "bg-surface text-ink900 shadow-sm ring-1 ring-black/5" : "text-ink-500 hover:text-ink-700"
-                }`}
-              >
-                Primeiro acesso
-              </button>
-            </div>
-
-            {mode === "normal" ? (
-              <form onSubmit={handleNormalSubmit} className="flex flex-col gap-4" noValidate>
-                <p className="-mt-1 mb-1 text-sm text-ink-500">
-                  Use o e-mail e a senha já cadastrados para acessar sua conta.
-                </p>
-                <Input
+              <form onSubmit={handleNormalSubmit} aria-busy={loading} className="mt-7 space-y-5">
+                <Field
                   label="E-mail"
                   type="email"
-                  autoComplete="email"
-                  required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="focus:ring-2 focus:ring-ink-700/20"
+                  onChange={setEmail}
+                  placeholder="voce@escola.com.br"
+                  autoComplete="email"
+                  inputMode="email"
+                  required
+                  disabled={loading}
                 />
-                <Input
+                <PasswordField
                   label="Senha"
-                  type="password"
+                  value={password}
+                  onChange={setPassword}
                   autoComplete="current-password"
                   required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="focus:ring-2 focus:ring-ink-700/20"
+                  disabled={loading}
                 />
-
-                <ErrorBanner message={error} />
-
-                <Button type="submit" loading={loading} className="mt-4 w-full py-3">
-                  {loading ? "Entrando…" : "Entrar"}
-                </Button>
-              </form>
-            ) : (
-              <form onSubmit={handleFirstAccessSubmit} className="flex flex-col gap-4" noValidate>
-                <p className="-mt-1 mb-1 text-sm text-ink-500">
-                  Use a matrícula (aluno) ou a chave de acesso (professor) e a senha temporária que você
-                  recebeu por e-mail.
+                {error && <ErrorBanner message={error} />}
+                <SubmitButton loading={loading}>{loading ? "Entrando…" : "Entrar"}</SubmitButton>
+                <p className="text-center">
+                  <Link
+                    to="/esqueci-a-senha"
+                    className="inline-flex min-h-11 items-center text-[0.9375rem] font-medium text-ink-700 underline underline-offset-4 hover:text-ink-800"
+                  >
+                    Esqueci minha senha
+                  </Link>
                 </p>
-                <Input
-                  label="Matrícula ou chave de acesso"
-                  type="text"
-                  required
-                  value={loginKeyInput}
-                  onChange={(e) => setLoginKeyInput(e.target.value)}
-                  className="focus:ring-2 focus:ring-ink-700/20"
-                />
-                <Input
-                  label="Senha temporária"
-                  type="password"
-                  required
-                  value={tempPassword}
-                  onChange={(e) => setTempPassword(e.target.value)}
-                  className="focus:ring-2 focus:ring-ink-700/20"
-                />
-
-                <ErrorBanner message={error} />
-
-                <Button type="submit" loading={loading} className="mt-4 w-full py-3">
-                  {loading ? "Verificando…" : "Continuar"}
-                </Button>
               </form>
-            )}
-
-            <div className="mt-6 text-center">
-              <Link
-                to="/esqueci-a-senha"
-                className="text-sm font-medium text-ink-600 transition-colors hover:text-ink-900"
-              >
-                Esqueci minha senha
-              </Link>
             </div>
-          </Card>
+          ) : (
+            <div role="tabpanel" id="login-panel-firstAccess" aria-labelledby="login-tab-firstAccess" className="pt-8">
+              <h2 className="font-heading text-2xl font-semibold tracking-tight text-ink900">
+                Defina seu primeiro acesso
+              </h2>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-600">
+                Use a matrícula (aluno) ou a chave de acesso (professor) e a senha temporária que você recebeu por
+                e-mail.
+              </p>
 
-          {/* Rodapé mobile — os mesmos links do painel de marca (que some
-              em telas pequenas), sem competir com o CTA principal acima. */}
-          <div className="mt-6 flex items-center justify-center gap-4 text-xs text-ink-400 lg:hidden">
-            <a href="mailto:suporte@tekidu.com.br" className="hover:text-ink-600 transition-colors">
-              Suporte
-            </a>
-            <span aria-hidden="true">·</span>
-            <a href="#" className="hover:text-ink-600 transition-colors">
-              Privacidade
-            </a>
-            <span aria-hidden="true">·</span>
-            <span>&copy; {new Date().getFullYear()} Tekidu</span>
+              <form onSubmit={handleFirstAccessSubmit} aria-busy={loading} className="mt-7 space-y-5">
+                <Field
+                  label="Matrícula ou chave de acesso"
+                  value={loginKeyInput}
+                  onChange={setLoginKeyInput}
+                  autoComplete="username"
+                  required
+                  disabled={loading}
+                />
+                <PasswordField
+                  label="Senha temporária"
+                  value={tempPassword}
+                  onChange={setTempPassword}
+                  autoComplete="current-password"
+                  required
+                  disabled={loading}
+                />
+                {error && <ErrorBanner message={error} />}
+                <SubmitButton loading={loading}>{loading ? "Verificando…" : "Continuar"}</SubmitButton>
+              </form>
+            </div>
+          )}
+        </div>
+
+        <div className="mx-auto mt-10 w-full max-w-md space-y-4 lg:mx-0 lg:max-w-none">
+          <div className="lg:hidden">{Trust}</div>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line pt-4 text-sm text-ink-600">
+            <span>© {year} Tekidu</span>
+            <span className="flex items-center gap-5">
+              <a href="mailto:suporte@tekidu.com.br" className="inline-flex min-h-9 items-center transition-colors hover:text-ink900 hover:underline">
+                Suporte
+              </a>
+              <a href="#" className="inline-flex min-h-9 items-center transition-colors hover:text-ink900 hover:underline">
+                Privacidade
+              </a>
+            </span>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** Estado de erro do formulário — tratamento visual explícito (ícone +
-    fundo + borda), não só texto vermelho. */
-function ErrorBanner({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger/5 px-3.5 py-3">
-      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden="true" />
-      <p className="text-sm font-medium text-danger">{message}</p>
+      </section>
     </div>
   );
 }

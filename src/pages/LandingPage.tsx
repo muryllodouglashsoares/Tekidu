@@ -9,9 +9,11 @@ import { ClosingCtaSection } from "./landing/ClosingCtaSection";
 import { LandingFooter } from "./landing/LandingFooter";
 
 /**
- * Landing Page oficial do Tekidu. Composição, ordem e
- * elemento de assinatura (trajetória em linha/pontos); cores e Dark Mode reutilizam o sistema de tokens
- * já existente na plataforma (src/index.css + ThemeContext).
+ * Landing Page do Tekidu. Direção "boletim editorial": fundo neutro,
+ * azul como identidade, linhas finas como estrutura, Literata nos
+ * títulos e exemplos feitos com o vocabulário real do produto (sempre
+ * rotulados como exemplo). Cores e Dark Mode vêm dos tokens globais
+ * (src/index.css + ThemeContext).
  */
 export function LandingPage() {
   return (

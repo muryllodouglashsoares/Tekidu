@@ -11,10 +11,8 @@ import { MyBoletimPage } from "@/pages/boletim/MyBoletimPage";
 import { SettingsPage } from "@/pages/settings/SettingsPage";
 import { StatusPage } from "@/pages/StatusPage";
 
-// A Landing Page é a única tela que usa framer-motion (camada de
-// animação). Carregá-la sob demanda mantém a dependência fora do
-// bundle principal do app — quem nunca visita "/" (ex.: acesso direto
-// a "/login") não paga esse peso extra no download inicial.
+// A Landing Page é carregada sob demanda: quem nunca visita "/" (ex.:
+// acesso direto a "/login") não paga o download das seções de marketing.
 const LandingPage = lazy(() =>
   import("@/pages/LandingPage").then((m) => ({ default: m.LandingPage }))
 );
